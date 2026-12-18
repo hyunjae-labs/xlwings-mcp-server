@@ -140,7 +140,7 @@ def apply_formula_xlw(
             calculated_value = cell_range.value
             display_value = cell_range.api.Text  # Excel에 표시되는 텍스트
         except Exception as e:
-            logger.warning(f"계산 결과 읽기 실패: {e}")
+            logger.warning(f"failed to read calculation result: {e}")
             calculated_value = None
             display_value = None
         
@@ -156,7 +156,7 @@ def apply_formula_xlw(
         }
         
     except Exception as e:
-        logger.error(f"xlwings 수식 적용 실패: {e}")
+        logger.error(f"xlwings failed to apply formula: {e}")
         return {"error": f"Failed to apply formula: {str(e)}"}
         
     finally:
@@ -165,13 +165,13 @@ def apply_formula_xlw(
             try:
                 wb.close()
             except Exception as e:
-                logger.warning(f"워크북 닫기 실패: {e}")
+                logger.warning(f"Failed to close workbook: {e}")
         
         if app:
             try:
                 app.quit()
             except Exception as e:
-                logger.warning(f"Excel 앱 종료 실패: {e}")
+                logger.warning(f"Excel app quit failed: {e}")
 
 def validate_formula_syntax_xlw_with_wb(
     wb,
@@ -332,7 +332,7 @@ def validate_formula_syntax_xlw(
             }
         
     except Exception as e:
-        logger.error(f"xlwings 수식 검증 실패: {e}")
+        logger.error(f"xlwings formula validation failed: {e}")
         return {"error": f"Failed to validate formula: {str(e)}"}
         
     finally:
@@ -341,10 +341,10 @@ def validate_formula_syntax_xlw(
             try:
                 wb.close()
             except Exception as e:
-                logger.warning(f"워크북 닫기 실패: {e}")
+                logger.warning(f"Failed to close workbook: {e}")
         
         if app:
             try:
                 app.quit()
             except Exception as e:
-                logger.warning(f"Excel 앱 종료 실패: {e}")
+                logger.warning(f"Excel app quit failed: {e}")

@@ -130,7 +130,7 @@ def read_data_from_excel_xlw(
         return json.dumps(result, indent=2, default=str, ensure_ascii=False)
         
     except Exception as e:
-        logger.error(f"xlwings 데이터 읽기 실패: {e}")
+        logger.error(f"xlwings failed to read data: {e}")
         return json.dumps({"error": f"Failed to read data: {str(e)}"}, indent=2)
         
     finally:
@@ -139,13 +139,13 @@ def read_data_from_excel_xlw(
             try:
                 wb.close()
             except Exception as e:
-                logger.warning(f"워크북 닫기 실패: {e}")
+                logger.warning(f"Failed to close workbook: {e}")
         
         if app:
             try:
                 app.quit()
             except Exception as e:
-                logger.warning(f"Excel 앱 종료 실패: {e}")
+                logger.warning(f"Excel app quit failed: {e}")
 
 def write_data_to_excel_xlw(
     filepath: str,
@@ -216,7 +216,7 @@ def write_data_to_excel_xlw(
         return {"message": f"Data written to {sheet_name} starting from {start_cell}"}
         
     except Exception as e:
-        logger.error(f"xlwings 데이터 쓰기 실패: {e}")
+        logger.error(f"xlwings failed to write data: {e}")
         return {"error": f"Failed to write data: {str(e)}"}
         
     finally:
@@ -225,13 +225,13 @@ def write_data_to_excel_xlw(
             try:
                 wb.close()
             except Exception as e:
-                logger.warning(f"워크북 닫기 실패: {e}")
+                logger.warning(f"Failed to close workbook: {e}")
         
         if app:
             try:
                 app.quit()
             except Exception as e:
-                logger.warning(f"Excel 앱 종료 실패: {e}")
+                logger.warning(f"Excel app quit failed: {e}")
 
 def read_data_from_excel_xlw_with_wb(
     wb,
@@ -332,7 +332,7 @@ def read_data_from_excel_xlw_with_wb(
         return json.dumps(result, indent=2, default=str, ensure_ascii=False)
         
     except Exception as e:
-        logger.error(f"xlwings 데이터 읽기 실패: {e}")
+        logger.error(f"xlwings failed to read data: {e}")
         return json.dumps({"error": f"Failed to read data: {str(e)}"}, indent=2)
 
 def write_data_to_excel_xlw_with_wb(
@@ -386,5 +386,5 @@ def write_data_to_excel_xlw_with_wb(
         return {"message": f"Data written to {sheet_name} starting from {start_cell}"}
         
     except Exception as e:
-        logger.error(f"xlwings 데이터 쓰기 실패: {e}")
+        logger.error(f"xlwings failed to write data: {e}")
         return {"error": f"Failed to write data: {str(e)}"}

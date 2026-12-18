@@ -35,7 +35,7 @@ def create_chart_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"📈 Creating {chart_type} chart in {sheet_name}")
+        logger.info(f"Creating {chart_type} chart in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -140,7 +140,7 @@ def create_chart_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully created {chart_type} chart")
+        logger.info(f"Successfully created {chart_type} chart")
         return {
             "message": f"Successfully created {chart_type} chart",
             "chart_type": chart_type,
@@ -150,7 +150,7 @@ def create_chart_xlw_with_wb(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error creating chart: {str(e)}")
+        logger.error(f"Error creating chart: {str(e)}")
         return {"error": str(e)}
 
 def create_pivot_table_xlw_with_wb(
@@ -183,7 +183,7 @@ def create_pivot_table_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"📊 Creating pivot table in {sheet_name}")
+        logger.info(f"Creating pivot table in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -399,14 +399,14 @@ def create_pivot_table_xlw_with_wb(
         # Add warnings if any
         if warnings:
             result["warnings"] = warnings
-            logger.info(f"⚠️ Pivot table created with warnings: {warnings}")
+            logger.info(f"Pivot table created with warnings: {warnings}")
         else:
-            logger.info(f"✅ Successfully created pivot table '{pivot_name}' at {pivot_sheet.name}!{target_cell}")
+            logger.info(f"Successfully created pivot table '{pivot_name}' at {pivot_sheet.name}!{target_cell}")
         
         return result
         
     except Exception as e:
-        logger.error(f"❌ Error creating pivot table: {str(e)}")
+        logger.error(f"Error creating pivot table: {str(e)}")
         return {"error": str(e)}
 
 def create_table_xlw_with_wb(
@@ -429,7 +429,7 @@ def create_table_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"📋 Creating Excel table in {sheet_name}")
+        logger.info(f"Creating Excel table in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -469,7 +469,7 @@ def create_table_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully created table '{table_name}'")
+        logger.info(f"Successfully created table '{table_name}'")
         return {
             "message": f"Successfully created Excel table",
             "table_name": table_name,
@@ -481,5 +481,5 @@ def create_table_xlw_with_wb(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error creating table: {str(e)}")
+        logger.error(f"Error creating table: {str(e)}")
         return {"error": str(e)}

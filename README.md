@@ -117,11 +117,35 @@ client.call_tool("mcp__xlwings-mcp-server__close_workbook", {
 EXCEL_MCP_SESSION_TTL=600          # Session TTL in seconds (default: 600)
 EXCEL_MCP_MAX_SESSIONS=8           # Maximum concurrent sessions (default: 8)
 EXCEL_MCP_DEBUG_LOG=1              # Enable debug logging (default: 0)
+EXCEL_MCP_LOG_DIR=/path/to/logs    # Log directory (default: <install dir>/logs; falls back to stderr)
 
 # Excel settings
-EXCEL_MCP_VISIBLE=false            # Show Excel windows (default: false)
+EXCEL_MCP_VISIBLE=false            # Default for open_workbook(visible=...) when the argument is omitted (default: false)
+EXCEL_MCP_ATTACH_EXISTING=true     # Attach to a workbook that is already open in a running Excel (default: true)
 EXCEL_MCP_CALC_MODE=automatic      # Calculation mode (default: automatic)
 ```
+
+### Client timeout (first connection)
+On Windows the first call that starts Excel through COM can take a long time
+(up to 1-2 minutes on a cold start, depending on add-ins and antivirus).
+Many MCP clients give up earlier and report `MCP error -32001: Request timed out`.
+Raise the client's request timeout, for example to 120000 ms:
+
+```json
+// OpenCode (opencode.json)
+{
+  "mcp": {
+    "xlwings": {
+      "type": "local",
+      "command": ["uvx", "xlwings-mcp-server"],
+      "environment": { "EXCEL_MCP_VISIBLE": "true" },
+      "timeout": 120000
+    }
+  }
+}
+```
+
+Starting Excel once before the first tool call (or keeping it open) also makes the first call fast.
 
 ### MCP Configuration (.mcp.json)
 ```json
@@ -140,7 +164,7 @@ EXCEL_MCP_CALC_MODE=automatic      # Calculation mode (default: automatic)
 ## 📚 API Reference
 
 ### Session Management
-- `open_workbook(filepath, visible=False, read_only=False)`: Create new session
+- `open_workbook(filepath, visible=None, read_only=False)`: Create new session (`visible` defaults to `EXCEL_MCP_VISIBLE`; if the file is already open in Excel, the session attaches to it and closing the session leaves your window open)
 - `close_workbook(session_id)`: Close session and save workbook  
 - `list_workbooks()`: List active sessions
 - `force_close_workbook_by_path(filepath)`: Force close by file path
@@ -249,6 +273,11 @@ excel --version
 # List active sessions
 client.call_tool("mcp__xlwings-mcp-server__list_workbooks")
 ```
+
+**Request timed out on the first call**: Raise the client timeout (see "Client timeout" above).
+
+**File already open in Excel**: Since 1.0.5 `open_workbook` attaches to the open workbook instead of starting a second Excel.
+The response contains `"attached": true`. Closing the session saves (if `save=True`) but does not close your workbook.
 
 **Permission Denied**: Run with appropriate file system permissions
 ```bash

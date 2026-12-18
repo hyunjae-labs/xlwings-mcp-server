@@ -171,7 +171,7 @@ def get_data_validation_info_xlw(
             "validation_rules": validation_rules
         }
         
-        logger.info(f"✅ Found {len(validation_rules)} validation rules in {sheet_name}")
+        logger.info(f"Found {len(validation_rules)} validation rules in {sheet_name}")
         return result
         
     except Exception as e:
@@ -304,7 +304,7 @@ def validate_excel_range_xlw(
             else:
                 range_info["non_empty_cells"] = 0
             
-            logger.info(f"✅ Range validation successful: {range_obj.address}")
+            logger.info(f"Range validation successful: {range_obj.address}")
             return range_info
             
         except Exception as range_error:
@@ -341,7 +341,7 @@ def get_data_validation_info_xlw_with_wb(
         Dict containing all validation rules in the worksheet
     """
     try:
-        logger.info(f"🔍 Getting data validation info for {sheet_name}")
+        logger.info(f"Getting data validation info for {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -466,7 +466,7 @@ def get_data_validation_info_xlw_with_wb(
             "validation_rules": validation_rules
         }
         
-        logger.info(f"✅ Found {len(validation_rules)} validation rules in {sheet_name}")
+        logger.info(f"Found {len(validation_rules)} validation rules in {sheet_name}")
         return result
         
     except Exception as e:
@@ -493,7 +493,7 @@ def validate_excel_range_xlw_with_wb(
         Dict containing validation result and range information
     """
     try:
-        logger.info(f"🔍 Validating range {start_cell}:{end_cell or start_cell} in {sheet_name}")
+        logger.info(f"Validating range {start_cell}:{end_cell or start_cell} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -534,7 +534,7 @@ def validate_excel_range_xlw_with_wb(
             else:
                 range_info["non_empty_cells"] = 0
             
-            logger.info(f"✅ Range validation successful: {range_obj.address}")
+            logger.info(f"Range validation successful: {range_obj.address}")
             return range_info
             
         except Exception as range_error:

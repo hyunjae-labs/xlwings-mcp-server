@@ -238,7 +238,7 @@ def format_range_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully applied formatting to range")
+        logger.info(f"Successfully applied formatting to range")
         return {
             "message": f"Successfully applied formatting to range {start_cell}:{end_cell or start_cell}",
             "range": f"{start_cell}:{end_cell or start_cell}",
@@ -259,7 +259,7 @@ def format_range_xlw(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error applying formatting: {str(e)}")
+        logger.error(f"Error applying formatting: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -348,7 +348,7 @@ def validate_formula_syntax_xlw(
             # Don't save - we were just validating
             
             if formula_valid:
-                logger.info(f"✅ Formula syntax is valid: {formula}")
+                logger.info(f"Formula syntax is valid: {formula}")
                 return {
                     "message": f"Formula syntax is valid",
                     "formula": formula,
@@ -356,7 +356,7 @@ def validate_formula_syntax_xlw(
                     "valid": True
                 }
             else:
-                logger.warning(f"⚠️ Formula has error: {error_type}")
+                logger.warning(f"Formula has error: {error_type}")
                 return {
                     "message": f"Formula contains error: {error_type}",
                     "formula": formula,
@@ -367,7 +367,7 @@ def validate_formula_syntax_xlw(
                 
         except Exception as e:
             # If we can't set the formula, it's invalid
-            logger.error(f"❌ Invalid formula syntax: {str(e)}")
+            logger.error(f"Invalid formula syntax: {str(e)}")
             return {
                 "message": f"Invalid formula syntax: {str(e)}",
                 "formula": formula,
@@ -377,7 +377,7 @@ def validate_formula_syntax_xlw(
             }
         
     except Exception as e:
-        logger.error(f"❌ Error validating formula: {str(e)}")
+        logger.error(f"Error validating formula: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -429,7 +429,7 @@ def format_range_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"🎨 Applying formatting to range {start_cell}:{end_cell or start_cell} in {sheet_name}")
+        logger.info(f"Applying formatting to range {start_cell}:{end_cell or start_cell} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -529,7 +529,7 @@ def format_range_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully applied formatting to range")
+        logger.info(f"Successfully applied formatting to range")
         return {
             "message": f"Successfully applied formatting to range {start_cell}:{end_cell or start_cell}",
             "range": f"{start_cell}:{end_cell or start_cell}",
@@ -550,5 +550,5 @@ def format_range_xlw_with_wb(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error applying formatting: {str(e)}")
+        logger.error(f"Error applying formatting: {str(e)}")
         return {"error": str(e)}

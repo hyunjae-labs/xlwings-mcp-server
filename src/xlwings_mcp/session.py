@@ -4,6 +4,7 @@ Manages Excel application instances and workbook sessions with TTL and LRU polic
 """
 
 import os
+import sys
 import uuid
 import time
 import threading
@@ -36,6 +37,68 @@ def _com_uninitialize():
         pass
 
 
+_TRUTHY = {"1", "true", "yes", "on"}
+_FALSY = {"0", "false", "no", "off"}
+
+
+def env_flag(name: str, default: bool = False) -> bool:
+    """Read a boolean environment variable ("1/true/yes/on" or "0/false/no/off")."""
+    value = os.getenv(name)
+    if value is None:
+        return default
+    value = value.strip().lower()
+    if value in _TRUTHY:
+        return True
+    if value in _FALSY:
+        return False
+    return default
+
+
+def resolve_visible(visible: Optional[bool]) -> bool:
+    """Explicit argument wins; otherwise fall back to EXCEL_MCP_VISIBLE (default False)."""
+    if visible is None:
+        return env_flag("EXCEL_MCP_VISIBLE", False)
+    return bool(visible)
+
+
+def _normalize_path(path: str) -> str:
+    return os.path.normcase(os.path.normpath(os.path.abspath(path)))
+
+
+def find_open_workbook(filepath: str) -> Optional[Tuple[Any, Any]]:
+    """
+    Look through Excel instances that are already running (for example the
+    user's own Excel window) for a workbook with the same full path.
+
+    Returns (app, book) if found, otherwise None. Any COM/AppleScript error
+    while enumerating is treated as "not found" so opening can continue.
+    """
+    target = _normalize_path(filepath)
+    try:
+        apps = list(xw.apps)
+    except Exception as e:
+        logger.debug(f"ATTACH: could not enumerate running Excel instances: {e}")
+        return None
+
+    for app in apps:
+        try:
+            books = list(app.books)
+        except Exception as e:
+            logger.debug(f"ATTACH: could not list books of Excel instance: {e}")
+            continue
+        for book in books:
+            try:
+                fullname = book.fullname
+            except Exception:
+                continue
+            if not fullname or "://" in fullname:
+                # Cloud (OneDrive/SharePoint) URLs cannot be matched to a local path
+                continue
+            if _normalize_path(fullname) == target:
+                return app, book
+    return None
+
+
 def is_file_locked(filepath: str) -> bool:
     """
     Check if a file is locked by another process.
@@ -46,6 +109,18 @@ def is_file_locked(filepath: str) -> bool:
     Returns:
         True if file is locked, False otherwise
     """
+    if sys.platform == "win32":
+        # Fast path on Windows: Excel opens workbooks with a share-deny-write
+        # lock, so opening the file for writing fails immediately. Scanning the
+        # open handles of every process with psutil can take minutes on Windows.
+        try:
+            with open(filepath, "r+b"):
+                return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+
     try:
         import psutil
         abs_path = os.path.abspath(filepath)
@@ -88,7 +163,8 @@ class ExcelSession:
     """Represents an Excel workbook session"""
     
     def __init__(self, session_id: str, filepath: str, app: Any, workbook: Any, 
-                 visible: bool = False, read_only: bool = False):
+                 visible: bool = False, read_only: bool = False,
+                 owns_app: bool = True, owns_workbook: bool = True):
         self.id = session_id
         self.filepath = os.path.abspath(filepath)
         self.app = app
@@ -98,11 +174,18 @@ class ExcelSession:
         self.created_at = time.time()
         self.last_accessed = time.time()
         self.lock = threading.RLock()
+        # Sessions attached to a workbook the user already had open do not own
+        # the Excel instance/workbook: closing the session must not close them.
+        self.owns_app = owns_app
+        self.owns_workbook = owns_workbook
+        self.attached = not owns_app
         
-        # Track Excel process ID for zombie process cleanup
+        # Track Excel process ID for zombie process cleanup (only for our own instances)
         try:
             self.process_id = getattr(app, 'pid', None) if hasattr(app, 'pid') else None
-            if not self.process_id and hasattr(app, 'api'):
+            if not owns_app:
+                self.process_id = None
+            elif not self.process_id and hasattr(app, 'api'):
                 # Try to get process ID from COM API
                 import psutil
                 excel_processes = [p for p in psutil.process_iter(['pid', 'name']) if p.info['name'].lower() == 'excel.exe']
@@ -124,6 +207,7 @@ class ExcelSession:
             "filepath": self.filepath,
             "visible": self.visible,
             "read_only": self.read_only,
+            "attached": self.attached,
             "created_at": datetime.fromtimestamp(self.created_at).isoformat(),
             "last_access": datetime.fromtimestamp(self.last_accessed).isoformat(),
             "sheets": [sheet.name for sheet in self.workbook.sheets] if self.workbook else []
@@ -156,7 +240,7 @@ class ExcelSessionManager:
             
             # Configuration from environment
             self._ttl = int(os.getenv('EXCEL_MCP_SESSION_TTL', '600'))  # 10 minutes default
-            self._max_sessions = int(os.getenv('EXCEL_MCP_MAX_OPEN', '8'))  # 8 sessions max
+            self._max_sessions = int(os.getenv('EXCEL_MCP_MAX_SESSIONS', os.getenv('EXCEL_MCP_MAX_OPEN', '8')))  # 8 sessions max
             
             # Start cleanup thread
             self._cleanup_thread = threading.Thread(target=self._cleanup_worker, daemon=True)
@@ -268,9 +352,52 @@ class ExcelSessionManager:
             if excess_count > 0:
                 logger.debug(f"MEMORY_CLEANUP: Removed {excess_count} old expired sessions from history")
     
-    def open_workbook(self, filepath: str, visible: bool = False,
+    @staticmethod
+    def _release_excel(session: "ExcelSession"):
+        """Close the workbook and quit Excel, but only what this server created."""
+        if session.workbook and session.owns_workbook:
+            session.workbook.close()
+        if session.app and session.owns_app:
+            session.app.quit()
+
+    @staticmethod
+    def _make_user_friendly(app: Any, visible: bool):
+        """
+        Keep a visible Excel window usable for the person watching it: screen
+        updating and interactivity stay on, so Excel does not look frozen while
+        the MCP session is open. (Before 1.0.5 visible instances were opened
+        with screen updating OFF, which made the window look frozen.) Heavy
+        operations still switch it off temporarily via calc_state_context and
+        restore it afterwards.
+        """
+        try:
+            app.screen_updating = True
+        except Exception as e:
+            logger.debug(f"Could not set screen_updating: {e}")
+        if visible:
+            try:
+                app.interactive = True
+            except Exception as e:
+                logger.debug(f"Could not set interactive: {e}")
+
+    def _find_existing_session(self, abs_path: str) -> Optional["ExcelSession"]:
+        target = _normalize_path(abs_path)
+        with self._sessions_lock:
+            for session in self._sessions.values():
+                if _normalize_path(session.filepath) == target:
+                    return session
+        return None
+
+    def open_workbook(self, filepath: str, visible: Optional[bool] = None,
                      read_only: bool = False) -> str:
-        """Open a workbook and create a new session"""
+        """Open a workbook and create a new session.
+
+        visible=None means "use EXCEL_MCP_VISIBLE" (default False).
+        If the workbook is already open in a running Excel instance (for example
+        the user's own window), the session attaches to it instead of starting a
+        second Excel that would block on the file lock.
+        """
+        visible = resolve_visible(visible)
 
         # Generate session ID
         session_id = str(uuid.uuid4())
@@ -283,25 +410,55 @@ class ExcelSessionManager:
         # Ensure COM is initialized for this thread (needed for auto-recovery in worker threads)
         _com_initialize()
 
+        abs_path = os.path.abspath(filepath)
+        app = None
+        created_app = False
+
         try:
             # Log session creation
             logger.debug(f"Creating session {session_id} for {filepath} (visible={visible}, read_only={read_only})")
 
-            # Create Excel app instance
+            # 1) Attach to a workbook that is already open in a running Excel
+            if os.path.exists(abs_path) and env_flag("EXCEL_MCP_ATTACH_EXISTING", True):
+                found = find_open_workbook(abs_path)
+                if found:
+                    app, wb = found
+                    owner = self._find_existing_session(abs_path)
+                    try:
+                        is_visible = bool(app.visible)
+                    except Exception:
+                        is_visible = visible
+                    if is_visible:
+                        self._make_user_friendly(app, True)
+                    session = ExcelSession(session_id, abs_path, app, wb, is_visible, read_only,
+                                           owns_app=False, owns_workbook=False)
+                    with self._sessions_lock:
+                        self._sessions[session_id] = session
+                    logger.info(f"Session {session_id} attached to already-open workbook {abs_path}"
+                                f"{' (shared with session ' + owner.id + ')' if owner else ''}")
+                    return session_id
+
+            # 2) Check the lock before starting Excel, so we fail fast with a clear error
+            if os.path.exists(abs_path) and not read_only and is_file_locked(abs_path):
+                raise IOError(
+                    f"FILE_ACCESS_ERROR: '{abs_path}' is locked by another process but is not open in any "
+                    f"Excel instance this server can reach. Close it in the other program, open it with "
+                    f"read_only=True, or use force_close_workbook_by_path() to force close it."
+                )
+
+            # 3) Start our own Excel instance
             app = xw.App(visible=visible, add_book=False)
+            created_app = True
             app.display_alerts = False
-            app.screen_updating = not visible  # Disable screen updating for hidden instances
-            
-            # Open workbook
-            abs_path = os.path.abspath(filepath)
-            
+            self._make_user_friendly(app, visible)
+
             if os.path.exists(abs_path):
-                # Check if file is locked before trying to open
-                if not read_only and is_file_locked(abs_path):
-                    app.quit()  # Clean up the app we just created
-                    raise IOError(f"FILE_ACCESS_ERROR: '{abs_path}' is locked by another process. Use force_close_workbook_by_path() to force close it first.")
-                
-                wb = app.books.open(abs_path, read_only=read_only)
+                try:
+                    wb = app.books.open(abs_path, read_only=read_only, update_links=False,
+                                        ignore_read_only_recommended=True)
+                except TypeError:
+                    # Older xlwings without these keyword arguments
+                    wb = app.books.open(abs_path, read_only=read_only)
                 logger.debug(f"Opened existing workbook: {abs_path}")
             else:
                 # Create new workbook if doesn't exist
@@ -322,11 +479,11 @@ class ExcelSessionManager:
             
         except Exception as e:
             logger.error(f"Failed to create session for {filepath}: {e}")
-            # Clean up on failure
-            if 'app' in locals():
+            # Clean up on failure (only an Excel instance we started ourselves)
+            if created_app and app is not None:
                 try:
                     app.quit()
-                except:
+                except Exception:
                     pass
             raise
     
@@ -352,11 +509,8 @@ class ExcelSessionManager:
                         
                         # Clean up expired session
                         try:
-                            if session.workbook:
-                                session.workbook.close()
-                            if session.app:
-                                session.app.quit()
-                        except:
+                            self._release_excel(session)
+                        except Exception:
                             pass
                         
                         # Move to expired sessions for potential recovery
@@ -413,15 +567,10 @@ class ExcelSessionManager:
                 with session.lock:
                     logger.debug(f"Closing session {session_id} (actual: {actual_session_id})")
                     
-                    # Save and close workbook
-                    if session.workbook:
-                        if save and not session.read_only:
-                            session.workbook.save()
-                        session.workbook.close()
-                    
-                    # Quit Excel app
-                    if session.app:
-                        session.app.quit()
+                    # Save workbook, then close it / quit Excel only if we own them
+                    if session.workbook and save and not session.read_only:
+                        session.workbook.save()
+                    self._release_excel(session)
                     
                     # Remove from sessions
                     del self._sessions[actual_session_id]
@@ -515,10 +664,7 @@ class ExcelSessionManager:
                                 # Clean up Excel resources with zombie process protection
                                 cleanup_success = False
                                 try:
-                                    if session.workbook:
-                                        session.workbook.close()
-                                    if session.app:
-                                        session.app.quit()
+                                    self._release_excel(session)
                                     cleanup_success = True
                                     logger.debug(f"TTL_CLEANUP: Excel resources cleaned normally for session {session_id}")
                                 except Exception as cleanup_error:

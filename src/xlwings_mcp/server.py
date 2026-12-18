@@ -1,5 +1,6 @@
 import logging
 import os
+import sys
 from typing import Any, List, Dict, Optional
 
 from mcp.server.fastmcp import FastMCP
@@ -21,7 +22,7 @@ from xlwings_mcp.exceptions import (
 # All functions now use xlwings_impl - legacy imports removed for clean architecture
 
 # Import session management
-from xlwings_mcp.session import SESSION_MANAGER
+from xlwings_mcp.session import SESSION_MANAGER, env_flag
 from xlwings_mcp.force_close import force_close_workbook_by_path
 
 # Get project root directory path for log file path.
@@ -32,30 +33,40 @@ from xlwings_mcp.force_close import force_close_workbook_by_path
 # Thus using os.path.join(ROOT_DIR, "excel-mcp.log") instead.
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LOGS_DIR = os.path.join(ROOT_DIR, "logs")
-os.makedirs(LOGS_DIR, exist_ok=True)
+LOGS_DIR = os.getenv("EXCEL_MCP_LOG_DIR") or os.path.join(ROOT_DIR, "logs")
 LOG_FILE = os.path.join(LOGS_DIR, "excel-mcp.log")
 
 # Initialize EXCEL_FILES_PATH variable without assigning a value
 EXCEL_FILES_PATH = None
 
-# xlwings 구현 사용 (openpyxl 마이그레이션 완료)
-
 # Configure logging with rotation to prevent infinite log growth
 from logging.handlers import RotatingFileHandler
 
+
+def _build_log_handlers() -> list:
+    """
+    Log to a rotating UTF-8 file. Never log to stdout: in stdio mode stdout is
+    reserved for JSON-RPC messages
+    (https://github.com/modelcontextprotocol/python-sdk/issues/409#issuecomment-2816831318).
+    The file is opened with encoding="utf-8" and errors="replace" so logging
+    never raises UnicodeEncodeError on Windows code pages such as cp1252.
+    If the log directory is not writable, fall back to stderr.
+    """
+    try:
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        return [RotatingFileHandler(LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3,
+                                    encoding="utf-8", errors="replace")]
+    except OSError:
+        return [logging.StreamHandler(sys.stderr)]
+
+
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.DEBUG if env_flag("EXCEL_MCP_DEBUG_LOG", False) else logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[
-        # Referring to https://github.com/modelcontextprotocol/python-sdk/issues/409#issuecomment-2816831318
-        # The stdio mode server MUST NOT write anything to its stdout that is not a valid MCP message.
-        # Use RotatingFileHandler to prevent infinite log growth (5MB max, keep 3 backup files)
-        RotatingFileHandler(LOG_FILE, maxBytes=5*1024*1024, backupCount=3)
-    ],
+    handlers=_build_log_handlers(),
 )
 logger = logging.getLogger("excel-mcp")
-logger.info("🚀 Excel MCP Server starting - xlwings 모드 활성화")
+logger.info("Excel MCP Server starting - xlwings mode enabled")
 
 # Error message templates for consistent error reporting
 ERROR_TEMPLATES = {
@@ -127,15 +138,16 @@ def get_excel_path(filename: str) -> str:
 @mcp.tool()
 def open_workbook(
     filepath: str,
-    visible: bool = False,
+    visible: Optional[bool] = None,
     read_only: bool = False
 ) -> Dict[str, Any]:
     """
     Open an Excel workbook and create a session.
+    If the file is already open in a running Excel window, the session attaches to it.
     
     Args:
         filepath: Path to Excel file
-        visible: Whether to show Excel window (default: False)
+        visible: Whether to show Excel window (default: EXCEL_MCP_VISIBLE env var, else False)
         read_only: Whether to open in read-only mode (default: False)
         
     Returns:
@@ -155,6 +167,7 @@ def open_workbook(
             "filepath": session.filepath,
             "visible": session.visible,
             "read_only": session.read_only,
+            "attached": getattr(session, "attached", False),
             "sheets": [sheet.name for sheet in session.workbook.sheets]
         }
         
@@ -1630,13 +1643,37 @@ async def run_streamable_http():
             logger.error(f"Error closing sessions during shutdown: {e}")
         logger.info("Server shutdown complete")
 
+async def _run_stdio_async(real_stdout) -> None:
+    """Serve MCP over stdio, writing JSON-RPC only to the real stdout."""
+    import anyio
+    from io import TextIOWrapper
+    from mcp.server.stdio import stdio_server
+
+    stdout = anyio.wrap_file(TextIOWrapper(real_stdout.buffer, encoding="utf-8"))
+    async with stdio_server(stdout=stdout) as (read_stream, write_stream):
+        server = mcp._mcp_server
+        await server.run(read_stream, write_stream, server.create_initialization_options())
+
+
 def run_stdio():
     """Run Excel MCP server in stdio mode."""
     # No need to assign EXCEL_FILES_PATH in stdio mode
-    
+
+    # stdout belongs to the JSON-RPC channel. Keep a handle to it for the
+    # transport and point sys.stdout at stderr, so a stray print() from this
+    # package or any library can never corrupt the protocol stream.
+    real_stdout = sys.stdout
     try:
         logger.info("Starting Excel MCP server with stdio transport")
-        mcp.run(transport="stdio")
+        if hasattr(mcp, "_mcp_server") and getattr(real_stdout, "buffer", None) is not None:
+            import anyio
+            sys.stdout = sys.stderr
+            try:
+                anyio.run(_run_stdio_async, real_stdout)
+            finally:
+                sys.stdout = real_stdout
+        else:
+            mcp.run(transport="stdio")
     except KeyboardInterrupt:
         logger.info("Server stopped by user")
     except Exception as e:

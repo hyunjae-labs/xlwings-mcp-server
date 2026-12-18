@@ -66,7 +66,7 @@ def insert_rows_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully inserted {count} rows at row {start_row}")
+        logger.info(f"Successfully inserted {count} rows at row {start_row}")
         return {
             "message": f"Successfully inserted {count} rows at row {start_row}",
             "sheet": sheet_name,
@@ -147,7 +147,7 @@ def insert_columns_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully inserted {count} columns at column {col_letter}")
+        logger.info(f"Successfully inserted {count} columns at column {col_letter}")
         return {
             "message": f"Successfully inserted {count} columns at column {col_letter}",
             "sheet": sheet_name,
@@ -217,7 +217,7 @@ def delete_sheet_rows_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted {count} rows starting from row {start_row}")
+        logger.info(f"Successfully deleted {count} rows starting from row {start_row}")
         return {
             "message": f"Successfully deleted {count} rows starting from row {start_row}",
             "sheet": sheet_name,
@@ -297,7 +297,7 @@ def delete_sheet_columns_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted {count} columns starting from column {col_letter}")
+        logger.info(f"Successfully deleted {count} columns starting from column {col_letter}")
         return {
             "message": f"Successfully deleted {count} columns starting from column {col_letter}",
             "sheet": sheet_name,
@@ -333,7 +333,7 @@ def insert_rows_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"📊 Inserting {count} rows at row {start_row} in {sheet_name}")
+        logger.info(f"Inserting {count} rows at row {start_row} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -353,7 +353,7 @@ def insert_rows_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully inserted {count} rows at row {start_row}")
+        logger.info(f"Successfully inserted {count} rows at row {start_row}")
         return {
             "message": f"Successfully inserted {count} rows at row {start_row}",
             "sheet": sheet_name,
@@ -383,7 +383,7 @@ def insert_columns_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"📊 Inserting {count} columns at column {start_col} in {sheet_name}")
+        logger.info(f"Inserting {count} columns at column {start_col} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -412,7 +412,7 @@ def insert_columns_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully inserted {count} columns at column {col_letter}")
+        logger.info(f"Successfully inserted {count} columns at column {col_letter}")
         return {
             "message": f"Successfully inserted {count} columns at column {col_letter}",
             "sheet": sheet_name,
@@ -442,7 +442,7 @@ def delete_sheet_rows_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"🗑️ Deleting {count} rows starting from row {start_row} in {sheet_name}")
+        logger.info(f"Deleting {count} rows starting from row {start_row} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -460,7 +460,7 @@ def delete_sheet_rows_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted {count} rows starting from row {start_row}")
+        logger.info(f"Successfully deleted {count} rows starting from row {start_row}")
         return {
             "message": f"Successfully deleted {count} rows starting from row {start_row}",
             "sheet": sheet_name,
@@ -490,7 +490,7 @@ def delete_sheet_columns_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"🗑️ Deleting {count} columns starting from column {start_col} in {sheet_name}")
+        logger.info(f"Deleting {count} columns starting from column {start_col} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -518,7 +518,7 @@ def delete_sheet_columns_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted {count} columns starting from column {col_letter}")
+        logger.info(f"Successfully deleted {count} columns starting from column {col_letter}")
         return {
             "message": f"Successfully deleted {count} columns starting from column {col_letter}",
             "sheet": sheet_name,

@@ -1,11 +1,11 @@
 [project]
 name = "xlwings-mcp-server"
-version = "1.0.4"
+version = "1.0.5"
 description = "Excel MCP Server for manipulating Excel files using xlwings"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp[cli]>=1.10.1",
+    "mcp[cli]>=1.13.0,<2",
     "fastmcp>=2.0.0,<3.0.0",
     "xlwings>=0.30.0",
     "typer>=0.16.0",
@@ -33,3 +33,11 @@ include = [
     "LICENSE",
     "pyproject.toml"
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

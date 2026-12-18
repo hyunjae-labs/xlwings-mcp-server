@@ -66,7 +66,7 @@ def get_workbook_metadata_xlw(
                     metadata["last_saved_by"] = None
                     
             except Exception as e:
-                logger.debug(f"워크북 속성 읽기 부분적 실패: {e}")
+                logger.debug(f"Partially failed to read workbook properties: {e}")
             
             # 활성 시트 정보
             if wb.sheets:
@@ -111,7 +111,7 @@ def get_workbook_metadata_xlw(
                             sheet_info[sheet.name]["protected"] = False
                             
                     except Exception as e:
-                        logger.warning(f"시트 '{sheet.name}' 정보 수집 실패: {e}")
+                        logger.warning(f"failed to collect info for sheet '{sheet.name}': {e}")
                         sheet_info[sheet.name] = {"error": str(e)}
                 
                 metadata["sheet_info"] = sheet_info
@@ -119,7 +119,7 @@ def get_workbook_metadata_xlw(
             return metadata
         
     except Exception as e:
-        logger.error(f"xlwings 워크북 메타데이터 조회 실패: {e}")
+        logger.error(f"xlwings failed to read workbook metadata: {e}")
         return {"error": f"Failed to get workbook metadata: {str(e)}"}
 
 def create_workbook_xlw(
@@ -150,7 +150,7 @@ def create_workbook_xlw(
             }
         
     except Exception as e:
-        logger.error(f"xlwings 워크북 생성 실패: {e}")
+        logger.error(f"xlwings failed to create workbook: {e}")
         return {"error": f"Failed to create workbook: {str(e)}"}
 
 def get_sheet_list_xlw(filepath: str) -> Dict[str, Any]:
@@ -203,7 +203,7 @@ def get_sheet_list_xlw(filepath: str) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"xlwings 시트 목록 조회 실패: {e}")
+        logger.error(f"xlwings failed to list sheets: {e}")
         return {"error": f"Failed to get sheet list: {str(e)}"}
         
     finally:
@@ -212,13 +212,13 @@ def get_sheet_list_xlw(filepath: str) -> Dict[str, Any]:
             try:
                 wb.close()
             except Exception as e:
-                logger.warning(f"워크북 닫기 실패: {e}")
+                logger.warning(f"Failed to close workbook: {e}")
         
         if app:
             try:
                 app.quit()
             except Exception as e:
-                logger.warning(f"Excel 앱 종료 실패: {e}")
+                logger.warning(f"Excel app quit failed: {e}")
 
 def create_workbook_xlw_with_wb(wb, sheet_name: Optional[str] = None) -> Dict[str, Any]:
     """Session-based version using existing workbook object.
@@ -251,7 +251,7 @@ def create_workbook_xlw_with_wb(wb, sheet_name: Optional[str] = None) -> Dict[st
         }
         
     except Exception as e:
-        logger.error(f"xlwings 워크북 설정 실패: {e}")
+        logger.error(f"xlwings failed to set up workbook: {e}")
         return {"error": f"Failed to configure workbook: {str(e)}"}
 
 def get_workbook_metadata_xlw_with_wb(
@@ -298,7 +298,7 @@ def get_workbook_metadata_xlw_with_wb(
                 metadata["last_saved_by"] = None
                 
         except Exception as e:
-            logger.debug(f"워크북 속성 읽기 부분적 실패: {e}")
+            logger.debug(f"Partially failed to read workbook properties: {e}")
         
         # 활성 시트 정보
         if wb.sheets:
@@ -343,7 +343,7 @@ def get_workbook_metadata_xlw_with_wb(
                         sheet_info[sheet.name]["protected"] = False
                         
                 except Exception as e:
-                    logger.warning(f"시트 '{sheet.name}' 정보 수집 실패: {e}")
+                    logger.warning(f"failed to collect info for sheet '{sheet.name}': {e}")
                     sheet_info[sheet.name] = {"error": str(e)}
             
             metadata["sheet_info"] = sheet_info
@@ -351,5 +351,5 @@ def get_workbook_metadata_xlw_with_wb(
         return metadata
     
     except Exception as e:
-        logger.error(f"xlwings 워크북 메타데이터 조회 실패: {e}")
+        logger.error(f"xlwings failed to read workbook metadata: {e}")
         return {"error": f"Failed to get workbook metadata: {str(e)}"}

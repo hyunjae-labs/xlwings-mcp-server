@@ -44,13 +44,25 @@ class ExcelHelper:
                 return self
                 
             def __exit__(self, exc_type, exc_val, exc_tb):
-                # Restore original states
+                # Restore original states. Each restore is independent so one
+                # failure cannot leave Excel stuck with screen updating or
+                # events switched off (which makes a visible window look frozen).
                 if self.original_calculation:
-                    self.app.calculation = self.original_calculation
+                    try:
+                        self.app.calculation = self.original_calculation
+                    except Exception as e:
+                        logger.warning(f"Could not restore calculation mode: {e}")
                 if self.original_screen_updating is not None:
-                    self.app.screen_updating = self.original_screen_updating
+                    try:
+                        self.app.screen_updating = self.original_screen_updating
+                    except Exception as e:
+                        logger.warning(f"Could not restore screen_updating: {e}")
                 if self.original_enable_events is not None:
-                    self.app.enable_events = self.original_enable_events
+                    try:
+                        self.app.enable_events = self.original_enable_events
+                    except Exception as e:
+                        logger.warning(f"Could not restore enable_events: {e}")
+                return False
                     
         return CalcStateContext(wb)
     

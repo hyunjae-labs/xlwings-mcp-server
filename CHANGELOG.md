@@ -5,6 +5,27 @@ All notable changes to the xlwings-mcp-server project will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-18
+
+Client compatibility fixes reported in issue #3 (OpenCode on Windows 11).
+
+### Fixed
+- `open_workbook`: `visible` now defaults to the `EXCEL_MCP_VISIBLE` environment variable when the argument is omitted.
+- `open_workbook`: if the workbook is already open in a running Excel instance (for example the user's own window), the session attaches to it instead of starting a second Excel. Attached sessions never close the user's workbook, quit the user's Excel, or force-kill its process. The response includes `"attached"`.
+- `open_workbook`: on Windows the file lock check no longer scans the open handles of every process with psutil (which could take minutes); it uses a fast share-mode check. A locked file now fails fast with a clear error. Workbooks are opened with `update_links=False` and `ignore_read_only_recommended=True` so no hidden prompt can block the call.
+- Visible Excel instances were opened with screen updating turned off, so the window looked frozen. Screen updating and interactivity are now kept on, and temporary calculation/screen/event settings are always restored after an operation even if one restore fails.
+- JSON-RPC ids: require `mcp>=1.13.0,<2`. `mcp` 1.10-1.12 coerced a numeric string id such as `"1"` into the integer `1`, so string-id clients (OpenCode) received a different id type than they sent. Ids are now echoed with their original type (strings stay strings, integers stay integers), as the MCP spec requires.
+- stdio mode: startup and shutdown messages go to stderr, and `sys.stdout` points to stderr while the server runs, so nothing but JSON-RPC is written to stdout.
+- Logging: log messages are ASCII-only (emoji and Korean text removed), the log file is written as UTF-8 with `errors="replace"`, and stderr uses `backslashreplace`, so Windows cp1252 consoles no longer raise `UnicodeEncodeError`.
+
+### Added
+- `EXCEL_MCP_ATTACH_EXISTING` (default `true`), `EXCEL_MCP_LOG_DIR`, `EXCEL_MCP_DEBUG_LOG` and `EXCEL_MCP_MAX_SESSIONS` environment variables are honoured.
+- README: client timeout guidance (e.g. 120000 ms) for slow first Excel start on Windows.
+- Regression tests in `tests/test_issue3.py`.
+
+### Changed
+- The CLI imports the server lazily, so `--help` and argument parsing do not load xlwings.
+
 ## [1.0.0] - 2025-08-31
 
 ### 🎉 **MAJOR RELEASE** - Production Ready

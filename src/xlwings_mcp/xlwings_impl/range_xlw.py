@@ -62,7 +62,7 @@ def merge_cells_xlw(filepath: str, sheet_name: str, start_cell: str, end_cell: s
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully merged cells {start_cell}:{end_cell}")
+        logger.info(f"Successfully merged cells {start_cell}:{end_cell}")
         return {
             "message": f"Successfully merged cells {start_cell}:{end_cell}",
             "range": f"{start_cell}:{end_cell}",
@@ -70,7 +70,7 @@ def merge_cells_xlw(filepath: str, sheet_name: str, start_cell: str, end_cell: s
         }
         
     except Exception as e:
-        logger.error(f"❌ Error merging cells: {str(e)}")
+        logger.error(f"Error merging cells: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -130,7 +130,7 @@ def unmerge_cells_xlw(filepath: str, sheet_name: str, start_cell: str, end_cell:
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully unmerged cells {start_cell}:{end_cell}")
+        logger.info(f"Successfully unmerged cells {start_cell}:{end_cell}")
         return {
             "message": f"Successfully unmerged cells {start_cell}:{end_cell}",
             "range": f"{start_cell}:{end_cell}",
@@ -138,7 +138,7 @@ def unmerge_cells_xlw(filepath: str, sheet_name: str, start_cell: str, end_cell:
         }
         
     except Exception as e:
-        logger.error(f"❌ Error unmerging cells: {str(e)}")
+        logger.error(f"Error unmerging cells: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -257,7 +257,7 @@ def get_merged_cells_xlw(filepath: str, sheet_name: str) -> Dict[str, Any]:
         except Exception as e:
             logger.warning(f"Could not get merged cells: {e}")
         
-        logger.info(f"✅ Found {len(merged_ranges)} merged ranges")
+        logger.info(f"Found {len(merged_ranges)} merged ranges")
         return {
             "merged_ranges": merged_ranges,
             "count": len(merged_ranges),
@@ -265,7 +265,7 @@ def get_merged_cells_xlw(filepath: str, sheet_name: str) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Error getting merged cells: {str(e)}")
+        logger.error(f"Error getting merged cells: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -344,7 +344,7 @@ def copy_range_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully copied range to {target_start}:{target_end}")
+        logger.info(f"Successfully copied range to {target_start}:{target_end}")
         return {
             "message": f"Successfully copied range {source_start}:{source_end} to {target_start}",
             "source_range": f"{source_start}:{source_end}",
@@ -354,7 +354,7 @@ def copy_range_xlw(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error copying range: {str(e)}")
+        logger.error(f"Error copying range: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -426,7 +426,7 @@ def delete_range_xlw(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted range {start_cell}:{end_cell}")
+        logger.info(f"Successfully deleted range {start_cell}:{end_cell}")
         return {
             "message": f"Successfully deleted range {start_cell}:{end_cell} and shifted cells {shift_direction}",
             "deleted_range": f"{start_cell}:{end_cell}",
@@ -435,7 +435,7 @@ def delete_range_xlw(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error deleting range: {str(e)}")
+        logger.error(f"Error deleting range: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -531,7 +531,7 @@ def batch_range_operations_xlw(
         successes = sum(1 for r in results if r["status"] == "success")
         failures = sum(1 for r in results if r["status"] == "error")
         
-        logger.info(f"✅ Batch operations complete: {successes} succeeded, {failures} failed")
+        logger.info(f"Batch operations complete: {successes} succeeded, {failures} failed")
         return {
             "total_operations": len(operations),
             "successes": successes,
@@ -540,7 +540,7 @@ def batch_range_operations_xlw(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error in batch operations: {str(e)}")
+        logger.error(f"Error in batch operations: {str(e)}")
         return {"error": str(e)}
         
     finally:
@@ -563,7 +563,7 @@ def merge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: str)
         Dict with success message or error
     """
     try:
-        logger.info(f"🔗 Merging cells {start_cell}:{end_cell} in {sheet_name}")
+        logger.info(f"Merging cells {start_cell}:{end_cell} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -585,7 +585,7 @@ def merge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: str)
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully merged cells {start_cell}:{end_cell}")
+        logger.info(f"Successfully merged cells {start_cell}:{end_cell}")
         return {
             "message": f"Successfully merged cells {start_cell}:{end_cell}",
             "range": f"{start_cell}:{end_cell}",
@@ -593,7 +593,7 @@ def merge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: str)
         }
         
     except Exception as e:
-        logger.error(f"❌ Error merging cells: {str(e)}")
+        logger.error(f"Error merging cells: {str(e)}")
         return {"error": str(e)}
 
 def unmerge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: str) -> Dict[str, Any]:
@@ -610,7 +610,7 @@ def unmerge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: st
         Dict with success message or error
     """
     try:
-        logger.info(f"🔓 Unmerging cells {start_cell}:{end_cell} in {sheet_name}")
+        logger.info(f"Unmerging cells {start_cell}:{end_cell} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -632,7 +632,7 @@ def unmerge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: st
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully unmerged cells {start_cell}:{end_cell}")
+        logger.info(f"Successfully unmerged cells {start_cell}:{end_cell}")
         return {
             "message": f"Successfully unmerged cells {start_cell}:{end_cell}",
             "range": f"{start_cell}:{end_cell}",
@@ -640,7 +640,7 @@ def unmerge_cells_xlw_with_wb(wb, sheet_name: str, start_cell: str, end_cell: st
         }
         
     except Exception as e:
-        logger.error(f"❌ Error unmerging cells: {str(e)}")
+        logger.error(f"Error unmerging cells: {str(e)}")
         return {"error": str(e)}
 
 def get_merged_cells_xlw_with_wb(wb, sheet_name: str) -> Dict[str, Any]:
@@ -655,7 +655,7 @@ def get_merged_cells_xlw_with_wb(wb, sheet_name: str) -> Dict[str, Any]:
         Dict with list of merged ranges or error
     """
     try:
-        logger.info(f"📊 Getting merged cells in {sheet_name}")
+        logger.info(f"Getting merged cells in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -738,7 +738,7 @@ def get_merged_cells_xlw_with_wb(wb, sheet_name: str) -> Dict[str, Any]:
         except Exception as e:
             logger.warning(f"Could not get merged cells: {e}")
         
-        logger.info(f"✅ Found {len(merged_ranges)} merged ranges")
+        logger.info(f"Found {len(merged_ranges)} merged ranges")
         return {
             "merged_ranges": merged_ranges,
             "count": len(merged_ranges),
@@ -746,7 +746,7 @@ def get_merged_cells_xlw_with_wb(wb, sheet_name: str) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Error getting merged cells: {str(e)}")
+        logger.error(f"Error getting merged cells: {str(e)}")
         return {"error": str(e)}
 
 def copy_range_xlw_with_wb(
@@ -775,7 +775,7 @@ def copy_range_xlw_with_wb(
         # Use target_sheet if provided, otherwise use source sheet
         target_sheet = target_sheet or sheet_name
         
-        logger.info(f"📋 Copying range {source_start}:{source_end} to {target_start} in {target_sheet}")
+        logger.info(f"Copying range {source_start}:{source_end} to {target_start} in {target_sheet}")
         
         # Check if sheets exist
         sheet_names = [s.name for s in wb.sheets]
@@ -804,7 +804,7 @@ def copy_range_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully copied range to {target_start}:{target_end}")
+        logger.info(f"Successfully copied range to {target_start}:{target_end}")
         return {
             "message": f"Successfully copied range {source_start}:{source_end} to {target_start}",
             "source_range": f"{source_start}:{source_end}",
@@ -814,7 +814,7 @@ def copy_range_xlw_with_wb(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error copying range: {str(e)}")
+        logger.error(f"Error copying range: {str(e)}")
         return {"error": str(e)}
 
 def delete_range_xlw_with_wb(
@@ -838,7 +838,7 @@ def delete_range_xlw_with_wb(
         Dict with success message or error
     """
     try:
-        logger.info(f"🗑️ Deleting range {start_cell}:{end_cell} in {sheet_name}, shift {shift_direction}")
+        logger.info(f"Deleting range {start_cell}:{end_cell} in {sheet_name}, shift {shift_direction}")
         
         # Validate shift direction
         if shift_direction not in ["up", "left"]:
@@ -865,7 +865,7 @@ def delete_range_xlw_with_wb(
         # Save the workbook
         wb.save()
         
-        logger.info(f"✅ Successfully deleted range {start_cell}:{end_cell}")
+        logger.info(f"Successfully deleted range {start_cell}:{end_cell}")
         return {
             "message": f"Successfully deleted range {start_cell}:{end_cell} and shifted cells {shift_direction}",
             "deleted_range": f"{start_cell}:{end_cell}",
@@ -874,7 +874,7 @@ def delete_range_xlw_with_wb(
         }
         
     except Exception as e:
-        logger.error(f"❌ Error deleting range: {str(e)}")
+        logger.error(f"Error deleting range: {str(e)}")
         return {"error": str(e)}
 
 def validate_excel_range_xlw_with_wb(
@@ -896,7 +896,7 @@ def validate_excel_range_xlw_with_wb(
         Dict containing validation result and range information
     """
     try:
-        logger.info(f"🔍 Validating range {start_cell}:{end_cell or start_cell} in {sheet_name}")
+        logger.info(f"Validating range {start_cell}:{end_cell or start_cell} in {sheet_name}")
         
         # Check if sheet exists
         sheet_names = [s.name for s in wb.sheets]
@@ -937,7 +937,7 @@ def validate_excel_range_xlw_with_wb(
             else:
                 range_info["non_empty_cells"] = 0
             
-            logger.info(f"✅ Range validation successful: {range_obj.address}")
+            logger.info(f"Range validation successful: {range_obj.address}")
             return range_info
             
         except Exception as range_error:
